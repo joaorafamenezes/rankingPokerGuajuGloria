@@ -95,8 +95,21 @@ O `build` gera o Prisma Client, o frontend em `dist/web` e o servidor em `dist/`
 |---|---|
 | `/` | Página inicial "Ranking Poker Guaju Glória", com o status da API |
 | `/login` | Login visual do organizador, baseado no design do Stitch (`docs/design/stitch`). Não autentica: com os campos preenchidos, leva a `/ranking` |
-| `/ranking` | Ranking da temporada com dados simulados e ilustrativos do design do Stitch |
+| `/ranking` | Classificação com PG, PD e AP, nos períodos Geral e Anual (2026), com os dados simulados do quadro do clube |
 | Qualquer outra | Mostra a página inicial, como antes |
+
+
+### Ranking com PG, PD e AP
+
+A tela `/ranking` mostra um único modelo de jogo, só no frontend, com dados simulados em `src/web/mocks/dadosSimulados.ts`.
+
+- **Períodos:** na aba Classificação, **Geral** é o padrão e **Anual** abre o seletor de ano, que por enquanto só tem 2026.
+- **Linha:** posição, imagem e nome; abaixo, apelido, selo e subtítulo quando existirem; depois PG, PD e AP.
+- **AP:** PG ÷ PD × 100, arredondado para o percentual inteiro mais próximo (0,5 sobe). Com PD = 0, aparece "—".
+- **Ordem:** AP inteiro decrescente; empate por maior PG, maior PD e nome. A posição exibida é a da ordem oficial, mesmo quando a lista é reordenada por PG ou PD.
+- **Asterisco:** PD insuficientes (mínimo de 100 por ano). No Anual, PD do ano entre 1 e 99. No Geral, algum ano registrado com PD entre 1 e 99.
+- **Totais:** somam só os jogadores do período, e o AP dos totais é a soma de PG dividida pela soma de PD. Geral: 6.390 / 12.650 (51%). 2026: 1.320 / 2.620 (50%).
+- A linha "Outros" do quadro não entra nos dados simulados.
 
 Os tokens do design system ficam no `@theme` de `src/web/index.css`. As fontes (Red Hat Text, Radio Canada Big e Red Hat Mono) vêm dos pacotes `@fontsource/*`, instalados com as dependências, e as imagens ficam em `src/web/assets/`. Para ligar o ranking à API depois, troque a implementação de `obterDadosLogin` e `obterDadosRanking` em `src/web/mocks/dadosSimulados.ts`.
 
