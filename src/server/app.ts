@@ -6,6 +6,7 @@ import helmet from "helmet";
 import { httpLogger } from "./lib/logger";
 import { API_PREFIX, apiRouter } from "./routes";
 import { errorHandler } from "./middlewares/errorHandler";
+import { criarCabecalhosEstaticos, criarMiddlewareIndexDireto, enviarIndexHtml } from "./lib/frontendCache";
 
 export interface CreateAppOptions {
   /** Pasta com o build do frontend (dist/web). Se não existir, o SPA não é servido. */
@@ -96,7 +97,9 @@ export function createApp(options: CreateAppOptions = {}) {
 
   const indexHtml = path.join(webDistPath, "index.html");
   if (fs.existsSync(indexHtml)) {
-    app.use(express.static(webDistPath, { index: false }));
+    const enviarIndex = enviarIndexHtml(indexHtml);
+    app.use(criarMiddlewareIndexDireto(indexHtml));
+    app.use(express.static(webDistPath, { index: false, setHeaders: criarCabecalhosEstaticos(webDistPath) }));
 
     // Fallback do SPA: rotas do frontend devolvem index.html, exceto /api.
     app.use((req: Request, res: Response, next: NextFunction) => {
@@ -112,7 +115,7 @@ export function createApp(options: CreateAppOptions = {}) {
         return;
       }
 
-      res.sendFile(indexHtml);
+      void enviarIndex(req, res, next);
     });
   }
 
