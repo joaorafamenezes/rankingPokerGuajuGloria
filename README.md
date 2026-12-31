@@ -9,7 +9,7 @@ O projeto é um **monolito**: servidor e frontend ficam no mesmo repositório, c
 | Camada | Tecnologias |
 |---|---|
 | Servidor | Node.js 22, TypeScript, Express 5, Prisma 7 (`@prisma/adapter-pg`), PostgreSQL, Joi, Helmet, CORS, Pino + pino-http, Swagger UI |
-| Frontend | React 19, Vite 7, Tailwind CSS 4, React Router |
+| Frontend | React 19, Vite 7, Tailwind CSS 4, React Router, fontes locais (@fontsource) |
 | Testes | Jest + Supertest (servidor), Vitest + Testing Library (frontend) |
 | Qualidade | ESLint 9 (flat config), Husky + commitlint (Conventional Commits), EditorConfig, GitHub Actions |
 
@@ -87,6 +87,19 @@ O `build` gera o Prisma Client, o frontend em `dist/web` e o servidor em `dist/`
 | `npm run migrate:deploy` | Aplica migrações pendentes |
 | `npm run migrate:status` | Mostra o estado das migrações |
 
+## Telas do frontend
+
+| Rota | Tela |
+|---|---|
+| `/` | Página inicial "Ranking Poker Guaju Glória", com o status da API |
+| `/login` | Login visual do organizador, baseado no design do Stitch (`docs/design/stitch`). Não autentica: com os campos preenchidos, leva a `/ranking` |
+| `/ranking` | Ranking da temporada com dados simulados e ilustrativos do design do Stitch |
+| Qualquer outra | Mostra a página inicial, como antes |
+
+Os tokens do design system ficam no `@theme` de `src/web/index.css`. As fontes (Red Hat Text, Radio Canada Big e Red Hat Mono) vêm dos pacotes `@fontsource/*`, instalados com as dependências, e as imagens ficam em `src/web/assets/`. Para ligar o ranking à API depois, troque a implementação de `obterDadosLogin` e `obterDadosRanking` em `src/web/mocks/dadosSimulados.ts`.
+
+Os testes do frontend (`npm run test:web`) cobrem as telas novas e a página inicial.
+
 ## Estrutura de pastas
 
 ```
@@ -112,9 +125,14 @@ O `build` gera o Prisma Client, o frontend em `dist/web` e o servidor em `dist/`
 │       ├── index.html
 │       ├── main.tsx
 │       ├── App.tsx
-│       ├── pages/
-│       ├── components/
-│       └── services/
+│       ├── pages/         # HomePage (/), LoginPage (/login) e RankingPage (/ranking)
+│       ├── components/ui/ # Botão, cartão, campo com ícone, abas, selo, avatar e barra de progresso
+│       ├── components/ranking/ # Cabeçalho, destaque do líder e linha da classificação
+│       ├── mocks/         # Dados simulados do login e do ranking (único módulo de dados)
+│       ├── assets/        # Escudo e fotos dos jogadores do design
+│       ├── components/    # HealthStatusCard (página inicial)
+│       ├── services/      # Chamada a GET /api/health
+│       └── lib/           # Utilidades do frontend (normalização da busca)
 ├── prisma.config.ts
 ├── vite.config.ts
 ├── vitest.config.ts
