@@ -6,7 +6,7 @@ import reactRefresh from "eslint-plugin-react-refresh";
 import { defineConfig, globalIgnores } from "eslint/config";
 
 export default defineConfig([
-  globalIgnores(["dist/**", "coverage/**", "node_modules/**", "prisma/migrations/**"]),
+  globalIgnores(["dist/**", "coverage/**", "node_modules/**", "prisma/migrations/**", "public/**", ".vercel/**"]),
   // Servidor (Node.js + TypeScript)
   {
     files: ["src/server/**/*.ts", "*.config.ts", "prisma.config.ts"],

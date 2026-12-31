@@ -77,7 +77,10 @@ O `build` gera o Prisma Client, o frontend em `dist/web` e o servidor em `dist/`
 |---|---|
 | `npm run dev` | Sobe o servidor (tsx watch) e o Vite juntos |
 | `npm run dev:server` / `npm run dev:web` | Sobe só o servidor ou só o frontend |
-| `npm run build` | `prisma generate` + build do frontend + compilação do servidor |
+| `npm run build` | `prisma generate` + build do frontend + compilação do servidor + verificação de tipos de `src/index.ts` |
+| `npm run typecheck:vercel` | Verifica os tipos de `src/index.ts` (entrada da Vercel); também roda dentro do `build` |
+| `npm run build:vercel` | Build usado pela Vercel: `build` + cópia de `dist/web` para `public/` |
+| `npm run copiar:web` | Copia `dist/web` para `public/`, recriando a pasta; falha se `dist/web/index.html` não existir |
 | `npm start` | Executa o servidor compilado (`node dist/server.js`) |
 | `npm run lint` | ESLint no servidor, no frontend e nas configurações |
 | `npm test` | Testes do servidor (Jest) e do frontend (Vitest) |
@@ -156,3 +159,59 @@ Commits seguem o padrão Conventional Commits; veja [COMMITS.md](COMMITS.md). As
 - `release.yml`: Release Please na `master`.
 
 Para manter a auditoria sem vulnerabilidades altas, o `package.json` fixa por `overrides` versões corrigidas de `effect` e `mysql2`, dependências transitivas do Prisma.
+
+## Publicação na Vercel
+
+A configuração fica versionada em `vercel.json`. Nada aqui faz deploy: a publicação, as variáveis e os bancos da Vercel são tratados pela equipe responsável, com autorização.
+
+### Como funciona
+
+- **Entrada:** a Vercel usa `src/index.ts`, que importa `express` e exporta por padrão o mesmo app Express do servidor local, sem abrir porta. A execução local continua em `src/server/server.ts` (`npm start` → `dist/server.js`). Os tipos de `src/index.ts` são verificados por `tsconfig.vercel.json`.
+- **Build:** o `vercel.json` define `framework: "express"` e `buildCommand: "npm run build:vercel"`. Esse comando gera o Prisma Client, compila o frontend e o servidor, verifica os tipos da entrada e copia todo o `dist/web` para `public/`. A pasta `public/` é recriada a cada execução e não é versionada (assim como `.vercel/`).
+- **Arquivos estáticos:** a Vercel serve `public/` pela CDN e ignora o `express.static()`.
+- **Rotas:** `/api` e `/api/*` e as páginas que não existem em `public/` chegam à função Express. O fallback do SPA devolve o `index.html` para GET fora de `/api`, então `/`, `/login`, `/ranking` e endereços desconhecidos funcionam com ou sem as telas de login e ranking. Na Vercel, um arquivo com extensão que não existe (por exemplo, `/assets/nao-existe.js`) responde 404. Não é preciso rewrite no `vercel.json`.
+- **Arquivos da função:** `functions["src/index.ts"].includeFiles` inclui `dist/web/index.html`, `public/index.html`, o `package.json` (versão exibida pela API) e os arquivos do Swagger UI (`swagger-ui-dist`). O `index.html` é procurado ao lado do arquivo compilado e, se não estiver lá, em `dist/web` e `public/` a partir da raiz do projeto.
+- **Cabeçalhos de segurança:** as páginas servidas pela CDN recebem, pelo `headers` do `vercel.json`, os mesmos cabeçalhos que o Helmet aplica no Express, incluindo `Content-Security-Policy` e `X-Content-Type-Options: nosniff`.
+- **Node.js:** `engines.node` é `22.x`, o que fixa a Vercel no Node.js 22. Com `>=22`, a Vercel usaria a versão mais recente.
+- **Migrações:** nenhum build, instalação ou inicialização executa migração ou seed. As migrações são manuais e controladas.
+
+### Variáveis de ambiente
+
+| Variável | Local | Vercel (execução) | Migrações |
+|---|---|---|---|
+| `DATABASE_URL` | Obrigatória (conexão direta com o PostgreSQL local) | Alternativa, se `DATABASE_URL_POOLED` estiver ausente ou vazia | Única variável usada (`prisma.config.ts`) |
+| `DATABASE_URL_POOLED` | Opcional | Preferida (pool de conexões) | Nunca usada |
+| `PORT` | Opcional (padrão 3000) | Não usada (definida pela plataforma) | — |
+| `NODE_ENV` | Opcional (`development`, `test` ou `production`) | Definida pela plataforma | — |
+| `LOG_LEVEL` | Opcional (padrão `info`) | Opcional | — |
+| `CORS_ORIGIN` | Opcional (vazio = mesma origem) | Opcional | — |
+
+No Prisma Postgres, a integração cria `DATABASE_URL` (direta) e `DATABASE_URL_POOLED` (pool). O Prisma 7 não usa `directUrl`. Veja também o [.env.example](.env.example). Nunca versione `.env` nem coloque valores reais no repositório, e não use o prefixo `VITE_` em variáveis de banco.
+
+### Ambientes
+
+- O banco é o **Prisma Postgres**.
+- **DEV:** o banco `prisma-postgres-cyan-mirror` fica somente no Preview da branch `dev`, no endereço automático `rankingpokerguajugloria-git-dev-joao-rfm-projects.vercel.app`.
+- **Produção:** acompanha a branch `master` e terá um banco próprio, ainda a ser criado. Enquanto ele não existir, `/api/health` responde 503 em produção e o frontend continua carregando.
+- Nenhum ambiente de produção ou outro Preview deve receber as variáveis do banco de DEV.
+
+### Ordem de publicação e migração
+
+1. Integrar esta branch na `dev` por pull request, após aprovação do QA.
+2. Conferir na Vercel a Production Branch `master`, o preset Express e o Node.js 22.
+3. Configurar as variáveis de banco somente no ambiente de Preview da `dev`.
+4. Publicar o Preview da `dev` (com autorização).
+5. Aplicar a migração do banco de DEV manualmente, com `DATABASE_URL` apontando para a conexão direta desse banco: `npm run migrate:deploy`. Depois, conferir com `npm run migrate:status`.
+6. Criar o banco de produção depois, separadamente, antes de levar a aplicação para a `master`.
+
+### Validação local
+
+Sem login, `vercel build` pede as configurações do projeto. Para validar localmente sem conta, crie `.vercel/project.json` (ignorado pelo Git) com configurações fictícias e rode o build:
+
+```bash
+mkdir -p .vercel
+echo '{ "settings": { "framework": "express", "nodeVersion": "22.x" } }' > .vercel/project.json
+npx vercel build --output .vercel/output
+```
+
+Não use `vercel pull`, `vercel env pull`, `--yes`, `--prod` nem faça deploy para essa validação. O resultado fica em `.vercel/output`: `static/` deve ter o mesmo conteúdo de `dist/web`, e `functions/index.func/` é a função, com Node.js `nodejs22.x`. Os arquivos de `includeFiles` aparecem no `filePathMap` de `functions/index.func/.vc-config.json` e são enviados a partir do projeto no deploy.
