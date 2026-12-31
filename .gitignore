@@ -1,0 +1,30 @@
+# Dependências
+node_modules
+
+# Builds
+dist
+dist-ssr
+
+# Variáveis de ambiente (mantenha apenas o .env.example)
+.env
+.env.*
+!.env.example
+
+# Testes e cobertura
+coverage
+.jest-cache
+
+# Prisma
+prisma/generated
+
+# Logs
+logs
+*.log
+npm-debug.log*
+
+# Editores e sistema
+.vscode/*
+!.vscode/extensions.json
+.idea
+.DS_Store
+*.local
