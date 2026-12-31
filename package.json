@@ -33,6 +33,9 @@
     "url": "git+https://github.com/joaorafamenezes/rankingPokerGuajuGloria.git"
   },
   "dependencies": {
+    "@fontsource/radio-canada-big": "^6.0.2",
+    "@fontsource/red-hat-mono": "^6.0.1",
+    "@fontsource/red-hat-text": "^6.0.1",
     "@prisma/adapter-pg": "^7.10.1",
     "@prisma/client": "^7.10.1",
     "cors": "^2.8.6",
@@ -58,6 +61,7 @@
     "@testing-library/dom": "^10.4.2",
     "@testing-library/jest-dom": "^7.0.1",
     "@testing-library/react": "^16.3.3",
+    "@testing-library/user-event": "^14.6.15",
     "@types/cors": "^2.8.19",
     "@types/express": "^5.0.6",
     "@types/http-errors": "^2.0.5",
