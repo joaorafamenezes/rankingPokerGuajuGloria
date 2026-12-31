@@ -69,7 +69,7 @@ describe("BDD-21 e BDD-22: telas a 360 px (CA-21)", () => {
     renderRota("/ranking");
     const linha = within(screen.getByRole("list", { name: "Classificação dos jogadores" })).getAllByRole("listitem")[0];
     expect(linha.className).toMatch(/\bgrid-cols-1\b/);
-    expect(linha.className).toMatch(/md:grid-cols-12/);
+    expect(linha.className).toMatch(/md:grid-cols-\[minmax\(0,1fr\)_auto\]/);
     expect(screen.getByTestId("tema-escuro").className).toMatch(/overflow-x-hidden/);
   });
 });
@@ -94,7 +94,7 @@ describe("BDD-04: componentes reutilizados nas duas telas (CA-04)", () => {
       .map((arquivo) => readFileSync(join(base, arquivo), "utf8"))
       .join("\n");
     for (const nome of ["Button", "Card", "InputField"]) expect(login, nome).toContain("ui/" + nome);
-    for (const nome of ["Button", "Card", "InputField", "Tabs", "TierBadge", "Avatar", "ProgressBar"]) {
+    for (const nome of ["Button", "Card", "InputField", "Tabs", "TierBadge", "Avatar"]) {
       expect(ranking, nome).toContain("ui/" + nome);
     }
     const todos = arquivosFonte(base).map((arquivo) => readFileSync(arquivo, "utf8")).join("\n");

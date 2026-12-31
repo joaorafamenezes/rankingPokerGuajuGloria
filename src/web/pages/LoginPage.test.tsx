@@ -67,7 +67,7 @@ describe("BDD-07: entrar leva ao ranking sem autenticação (CA-07, CA-13)", () 
     await usuario.type(screen.getByLabelText("Senha de acesso"), "senha-secreta");
     await usuario.click(screen.getByRole("button", { name: "Entrar no Painel" }));
 
-    expect(await screen.findByRole("heading", { level: 1, name: /RAFAEL "GUAJU" MENDES/ })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { level: 1, name: /CAROLINE/i })).toBeInTheDocument();
     expect(fetchMock).not.toHaveBeenCalled();
     expect(window.location.href).not.toContain("senha-secreta");
     expect(JSON.stringify(localStorage)).not.toContain("senha-secreta");
@@ -118,7 +118,7 @@ describe("BDD-09: voltar para o ranking e esqueci a senha (CA-09)", () => {
     expect(screen.getByRole("status")).toHaveTextContent(/ainda não está disponível/i);
 
     await usuario.click(screen.getByRole("link", { name: "Voltar para o Ranking" }));
-    expect(await screen.findByRole("heading", { level: 1, name: /RAFAEL "GUAJU" MENDES/ })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { level: 1, name: /CAROLINE/i })).toBeInTheDocument();
   });
 });
 
