@@ -1,6 +1,6 @@
 {
   "name": "ranking-poker-guaju-gloria",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "private": true,
   "description": "Ranking de poker do Guaju Glória — monolito Node.js + TypeScript + React",
   "license": "UNLICENSED",
@@ -12,8 +12,7 @@
     "dev:server": "tsx watch --clear-screen=false src/server/server.ts",
     "dev:web": "vite",
     "build": "npm run prisma:generate && npm run build:web && npm run build:server && npm run typecheck:vercel",
-    "build:vercel": "npm run build && npm run copiar:web",
-    "copiar:web": "node scripts/copiar-web-para-public.mjs",
+    "build:vercel": "npm run build",
     "typecheck:vercel": "tsc -p tsconfig.vercel.json",
     "build:web": "tsc -p tsconfig.web.json && vite build",
     "build:server": "tsc -p tsconfig.server.json",

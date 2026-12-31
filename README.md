@@ -79,8 +79,7 @@ O `build` gera o Prisma Client, o frontend em `dist/web` e o servidor em `dist/`
 | `npm run dev:server` / `npm run dev:web` | Sobe só o servidor ou só o frontend |
 | `npm run build` | `prisma generate` + build do frontend + compilação do servidor + verificação de tipos de `src/index.ts` |
 | `npm run typecheck:vercel` | Verifica os tipos de `src/index.ts` (entrada da Vercel); também roda dentro do `build` |
-| `npm run build:vercel` | Build usado pela Vercel: `build` + cópia de `dist/web` para `public/` |
-| `npm run copiar:web` | Copia `dist/web` para `public/`, recriando a pasta; falha se `dist/web/index.html` não existir |
+| `npm run build:vercel` | Build usado pela Vercel: executa `npm run build` |
 | `npm start` | Executa o servidor compilado (`node dist/server.js`) |
 | `npm run lint` | ESLint no servidor, no frontend e nas configurações |
 | `npm test` | Testes do servidor (Jest) e do frontend (Vitest) |
@@ -185,10 +184,10 @@ A configuração fica versionada em `vercel.json`. Nada aqui faz deploy: a publi
 ### Como funciona
 
 - **Entrada:** a Vercel usa `src/index.ts`, que importa `express` e exporta por padrão o mesmo app Express do servidor local, sem abrir porta. A execução local continua em `src/server/server.ts` (`npm start` → `dist/server.js`). Os tipos de `src/index.ts` são verificados por `tsconfig.vercel.json`.
-- **Build:** o `vercel.json` define `framework: "express"` e `buildCommand: "npm run build:vercel"`. Esse comando gera o Prisma Client, compila o frontend e o servidor, verifica os tipos da entrada e copia todo o `dist/web` para `public/`. A pasta `public/` é recriada a cada execução e não é versionada (assim como `.vercel/`).
-- **Arquivos estáticos:** a Vercel serve `public/` pela CDN e ignora o `express.static()`.
-- **Rotas:** `/api` e `/api/*` e as páginas que não existem em `public/` chegam à função Express. O fallback do SPA devolve o `index.html` para GET fora de `/api`, então `/`, `/login`, `/ranking` e endereços desconhecidos funcionam com ou sem as telas de login e ranking. Na Vercel, um arquivo com extensão que não existe (por exemplo, `/assets/nao-existe.js`) responde 404. Não é preciso rewrite no `vercel.json`.
-- **Arquivos da função:** `functions["src/index.ts"].includeFiles` inclui `dist/web/index.html`, `public/index.html`, o `package.json` (versão exibida pela API) e os arquivos do Swagger UI (`swagger-ui-dist`). O `index.html` é procurado ao lado do arquivo compilado e, se não estiver lá, em `dist/web` e `public/` a partir da raiz do projeto.
+- **Build:** o `vercel.json` define `framework: "express"` e `buildCommand: "npm run build:vercel"`. Esse comando executa `npm run build`, que gera o Prisma Client, compila o frontend e o servidor e verifica os tipos da entrada. O frontend fica em `dist/web`.
+- **Arquivos estáticos:** a Vercel só publica automaticamente na CDN os arquivos que já existem em `public/` antes do build. Como o frontend é gerado durante o build, a função Express recebe uma única cópia de `dist/web` por `includeFiles` e serve o HTML, o JavaScript, o CSS, as imagens e as fontes. Não copie o frontend para `public/` durante o build nem versione arquivos gerados.
+- **Rotas:** `/api`, `/api/*`, os arquivos estáticos e as páginas do frontend chegam à função Express. O fallback do SPA devolve o `index.html` para GET fora de `/api`, então `/`, `/login`, `/ranking` e endereços desconhecidos funcionam. Na Vercel, um arquivo com extensão que não existe (por exemplo, `/assets/nao-existe.js`) responde 404. Não é preciso rewrite no `vercel.json`.
+- **Arquivos da função:** `functions["src/index.ts"].includeFiles` inclui uma única cópia de `dist/web/**`, o `package.json` (versão exibida pela API) e os arquivos do Swagger UI (`swagger-ui-dist`). O `index.html` é procurado ao lado do arquivo compilado e, se não estiver lá, em `dist/web` e `public/` a partir da raiz do projeto.
 - **Cabeçalhos de segurança:** as páginas servidas pela CDN recebem, pelo `headers` do `vercel.json`, os mesmos cabeçalhos que o Helmet aplica no Express, incluindo `Content-Security-Policy` e `X-Content-Type-Options: nosniff`.
 - **Node.js:** `engines.node` é `22.x`, o que fixa a Vercel no Node.js 22. Com `>=22`, a Vercel usaria a versão mais recente.
 - **Migrações:** nenhum build, instalação ou inicialização executa migração ou seed. As migrações são manuais e controladas.
@@ -229,7 +228,7 @@ Sem login, `vercel build` pede as configurações do projeto. Para validar local
 ```bash
 mkdir -p .vercel
 echo '{ "settings": { "framework": "express", "nodeVersion": "22.x" } }' > .vercel/project.json
-npx vercel build --output .vercel/output
+npx vercel build --standalone --output .vercel/output
 ```
 
-Não use `vercel pull`, `vercel env pull`, `--yes`, `--prod` nem faça deploy para essa validação. O resultado fica em `.vercel/output`: `static/` deve ter o mesmo conteúdo de `dist/web`, e `functions/index.func/` é a função, com Node.js `nodejs22.x`. Os arquivos de `includeFiles` aparecem no `filePathMap` de `functions/index.func/.vc-config.json` e são enviados a partir do projeto no deploy.
+Não use `vercel pull`, `vercel env pull`, `--yes`, `--prod` nem faça deploy para essa validação. Faça a validação em uma cópia limpa, sem `dist/`, `public/` e saída anterior. O resultado fica em `.vercel/output`: `functions/index.func/` é a função, com Node.js `nodejs22.x`. Com `--standalone`, todos os arquivos da função são copiados para essa pasta, e `functions/index.func/dist/web/` deve ter o mesmo conteúdo de `dist/web`. Sem essa opção, os arquivos de `includeFiles` aparecem no `filePathMap` de `functions/index.func/.vc-config.json` e são enviados a partir do projeto no deploy. A pasta `static/` pode não existir, porque a própria função serve o frontend. Se a CLI alterar o `package-lock.json`, descarte essa alteração.
