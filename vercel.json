@@ -4,7 +4,7 @@
   "buildCommand": "npm run build:vercel",
   "functions": {
     "src/index.ts": {
-      "includeFiles": "{dist/web/index.html,public/index.html,package.json,node_modules/swagger-ui-dist/**,node_modules/**/node_modules/swagger-ui-dist/**}"
+      "includeFiles": "{dist/web/**,package.json,node_modules/swagger-ui-dist/**,node_modules/**/node_modules/swagger-ui-dist/**}"
     }
   },
   "headers": [

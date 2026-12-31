@@ -86,7 +86,7 @@ describe("Configuração da Vercel (vercel.json)", () => {
     const fn = config().functions?.["src/index.ts"];
     expect(fn).toBeDefined();
     const include = ([] as string[]).concat(fn?.includeFiles ?? []);
-    expect(include.some((g) => g.includes("index.html"))).toBe(true);
+    expect(include.some((g) => g.includes("dist/web/**"))).toBe(true);
     expect(include.some((g) => g.includes("swagger-ui-dist"))).toBe(true);
     expect(include.some((g) => g.includes("package.json"))).toBe(true);
   });
