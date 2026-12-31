@@ -12,7 +12,54 @@ export interface CreateAppOptions {
   webDistPath?: string;
 }
 
-const DEFAULT_WEB_DIST = path.resolve(__dirname, "web");
+const NOME_PACOTE = "ranking-poker-guaju-gloria";
+const MAX_NIVEIS_ACIMA = 6;
+
+function ehRaizDoProjeto(dir: string): boolean {
+  const arquivo = path.join(dir, "package.json");
+  if (!fs.existsSync(arquivo)) {
+    return false;
+  }
+  try {
+    return (JSON.parse(fs.readFileSync(arquivo, "utf8")) as { name?: string }).name === NOME_PACOTE;
+  } catch {
+    return false;
+  }
+}
+
+/** Raiz do projeto a partir do diretório atual, sem depender da pasta do arquivo compilado. */
+function encontrarRaizDoProjeto(): string | undefined {
+  let dir = process.cwd();
+  for (let nivel = 0; nivel < MAX_NIVEIS_ACIMA; nivel += 1) {
+    if (ehRaizDoProjeto(dir)) {
+      return dir;
+    }
+    const pai = path.dirname(dir);
+    if (pai === dir) {
+      break;
+    }
+    dir = pai;
+  }
+  return undefined;
+}
+
+/**
+ * Localiza o build do frontend: ao lado do arquivo compilado (dist/server.js -> dist/web),
+ * depois dist/web e public/ a partir da raiz do projeto (caso da função da Vercel).
+ */
+function resolverWebDistPadrao(): string {
+  const candidatos = [path.resolve(__dirname, "web")];
+  const raiz = encontrarRaizDoProjeto();
+  if (raiz) {
+    candidatos.push(path.join(raiz, "dist", "web"), path.join(raiz, "public"));
+  }
+  return candidatos.find((candidato) => fs.existsSync(path.join(candidato, "index.html"))) ?? candidatos[0];
+}
+
+function pareceArquivoEstatico(requestPath: string): boolean {
+  const ultimoSegmento = requestPath.slice(requestPath.lastIndexOf("/") + 1);
+  return /\.[a-z0-9]+$/i.test(ultimoSegmento);
+}
 
 function isApiPath(requestPath: string): boolean {
   return requestPath === API_PREFIX || requestPath.startsWith(`${API_PREFIX}/`);
@@ -20,7 +67,7 @@ function isApiPath(requestPath: string): boolean {
 
 export function createApp(options: CreateAppOptions = {}) {
   const app = express();
-  const webDistPath = options.webDistPath ?? DEFAULT_WEB_DIST;
+  const webDistPath = options.webDistPath ?? resolverWebDistPadrao();
 
   app.disable("x-powered-by");
   app.set("trust proxy", 1);
@@ -54,6 +101,13 @@ export function createApp(options: CreateAppOptions = {}) {
     // Fallback do SPA: rotas do frontend devolvem index.html, exceto /api.
     app.use((req: Request, res: Response, next: NextFunction) => {
       if (req.method !== "GET" || isApiPath(req.path)) {
+        next();
+        return;
+      }
+
+      // Na Vercel, a CDN já serviu os arquivos existentes; um caminho com extensão que chegou
+      // aqui é um arquivo inexistente e deve responder 404, não o index.html.
+      if (process.env.VERCEL && pareceArquivoEstatico(req.path)) {
         next();
         return;
       }
